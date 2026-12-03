@@ -28,6 +28,7 @@
 - [🧬 Model Zoo](#-model-zoo) - `deepclip_b0`, `deepclip_b5`, their LoRA text encoder versions `deepclip_b0_v2`, `deepclip_b5_v2` and the attention pooling versions `deepclip_b0_v2_ap`, `deepclip_b5_v2_ap`
 - [🤗 Try It Live: Hugging Face Spaces](#-try-it-live-hugging-face-spaces) - Upload an image or video to the Hugging Face Space, no install needed
 - [🔮 Predict Image & Video](#-predict-image--video) - Detect deepfakes and their artifacts via the Hugging Face Hub or `deepclip.detect`
+- [🤖 Use as an MCP Tool](#-use-as-an-mcp-tool) - Let AI agents (Claude, Cursor, ...) check images and videos for deepfakes through the `deepclip-mcp` server
 - [🐳 Building Docker Image](#-building-docker-image) - Build or pull the FF++ preprocessing image
 - [🏃 Running Docker](#-running-docker) - Run the preprocessing pipeline on `DATA_ROOT`
 - [🗂️ Data Preparation](#️-data-preparation) - The 5 preprocessing steps from FF++ videos to annotated face crops
@@ -256,6 +257,67 @@ result = predictor.predict_video_artifacts(video_path = "path/to/video.mp4", num
 | `conf` | Mean of the confident frames (> 0.8 or < 0.2) when enough frames agree, otherwise mean |
 | `mean` | Mean of all frames |
 | `vote` | Ratio of frames with probability > 0.5 |
+
+## 🤖 Use as an MCP Tool
+
+DeepClip ships an [MCP](https://modelcontextprotocol.io) server, `deepclip-mcp`, so AI agents such as Claude Code,
+Claude Desktop and Cursor can call it as a tool: ask *"Is the face in `C:/videos/interview.mp4` a deepfake?"* and the
+agent runs DeepClip on your machine and explains the result.
+
+The `mcp` extra installs the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) (`mcp>=2.0.0`) and
+the `detect` extra. With [`uv`](https://docs.astral.sh/uv/), `uvx` installs and runs it in one step, so there is
+nothing to install beforehand.
+
+**Claude Code**
+
+```bash
+claude mcp add deepclip -- uvx --from "deepclip[mcp]" deepclip-mcp
+```
+
+**Claude Desktop, Cursor and other MCP clients** (`claude_desktop_config.json`, `.cursor/mcp.json`, ...)
+
+```json
+{
+  "mcpServers": {
+    "deepclip": {
+      "command": "uvx",
+      "args": ["--from", "deepclip[mcp]", "deepclip-mcp"]
+    }
+  }
+}
+```
+
+Without `uv`, run `pip install "deepclip[mcp]"` and use `deepclip-mcp` as the command.
+
+| Tool | Arguments | Description |
+| ---- | --------- | ----------- |
+| `detect_image_forgery` | `image_path`, `mode` | Fake probability + artifact scores of the largest face in an image |
+| `detect_video_forgery` | `video_path`, `mode`, `num_frames`, `agg_mode` | Same for a video, aggregated over `num_frames` sampled frames (see `agg_mode` above) |
+
+| `mode` | Model | Description |
+| ------ | ----- | ----------- |
+| `fast` (default) | `deepclip_b0_v2_ap` | Quick and light, fine on CPU |
+| `pro` | `deepclip_b5_v2_ap` | Slower but more accurate; agents use it as a second opinion when `fast` is near 0.5 |
+
+**Output of both tools**
+
+```python
+{
+    "face_found": True,           # False when no face is found or the file cannot be read (prob 0.5, artifacts None)
+    "prob": 0.9634,               # fake probability
+    "artifacts": {                # same as predict_*_artifacts
+        "face":  {"blur": 0.12, "color": 0.08, "texture": 0.21, "structure": 0.05, "blend": 0.64},
+        "eyes":  {...},
+        "nose":  {...},
+        "mouth": {...},
+    },
+    "model": "deepclip_b0_v2_ap",
+}
+```
+
+> [!NOTE]
+> The server runs locally, so the agent passes paths to files on your machine. The first call of each mode downloads
+> the model weights and the YOLO face detector and loads them, which can take a while; later calls reuse them.
 
 ## 🐳 Building Docker Image
 
