@@ -21,6 +21,9 @@ scikit-learn>=1.6.1
 regex>=2023.0.0  # CLIP tokenizer
 omegaconf>=2.3.0
 
+# --- [MCP Server] ---
+mcp>=2.0.0,<3.0.0  # deepclip.mcp_server (MCPServer)
+
 # --- [Utilities] ---
 tqdm>=4.60.0
 colorama>=0.4.6

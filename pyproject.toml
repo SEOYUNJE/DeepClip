@@ -8,7 +8,7 @@ build-backend = "setuptools.build_meta"
 # ─────────────────────────────────────────────
 [project]
 name = "deepclip"            # pip install deepclip 할 때 이 이름
-version = "1.3.0"
+version = "1.4.0"
 description = "Region-Aware Face Forgery Artifact Description with Contrastive Language-Image Pre-training"
 readme = "README.md"         # PyPI 페이지에 표시될 설명 (마크다운)
 requires-python = ">=3.10"   # `int | None` 문법 + torch 하한
@@ -41,6 +41,20 @@ dependencies = [
 detect = [
     "ultralytics>=8.4.41",
 ]
+# deepclip.mcp_server 의 MCP 서버 (AI agent tool): pip install deepclip[mcp]
+mcp = [
+    "deepclip[detect]",
+    "mcp>=2.0.0,<3.0.0",    
+]
+
+# ─────────────────────────────────────────────
+# [project.scripts]
+# pip install 시 생성되는 실행 명령
+# uvx --from "deepclip[mcp]" deepclip-mcp 로 MCP 서버 실행
+# ─────────────────────────────────────────────
+[project.scripts]
+deepclip-mcp = "deepclip.mcp_server:main"
+
 [project.urls]
 Homepage = "https://github.com/SEOYUNJE/DeepClip"
 "Bug Tracker" = "https://github.com/SEOYUNJE/DeepClip/issues"
