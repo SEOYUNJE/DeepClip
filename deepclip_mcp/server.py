@@ -3,7 +3,11 @@ import sys
 from functools import lru_cache
 from typing import Annotated, Literal
 
-# deepclip.mcp_server needs the optional extra "mcp" (the MCP SDK and ultralytics).
+# The MCP server lives outside the deepclip package on purpose: importing anything under deepclip runs
+# deepclip/__init__.py, which loads torch and timm (30s+ on Windows), and MCP clients give up when the server
+# takes over 30s to answer. Only mcp and pydantic are imported at startup; deepclip is imported on the first tool call.
+
+# deepclip_mcp needs the optional extra "mcp" (the MCP SDK and ultralytics).
 # The `deepclip-mcp` command is installed even without it, so fail here with how to install it.
 try:
     from mcp.server import MCPServer
