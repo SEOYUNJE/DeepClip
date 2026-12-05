@@ -1,18 +1,20 @@
+"""The deepclip MCP server and its tools.
+
+At startup only the MCP SDK and pydantic are imported; deepclip (and torch) is imported on the first tool call,
+see predictors.py.
+"""
+
 import contextlib
 import sys
-from functools import lru_cache
-from typing import Annotated, Literal
-
-# The MCP server lives outside the deepclip package on purpose: importing anything under deepclip runs
-# deepclip/__init__.py, which loads torch and timm (30s+ on Windows), and MCP clients give up when the server
-# takes over 30s to answer. Only mcp and pydantic are imported at startup; deepclip is imported on the first tool call.
+from typing import Annotated
 
 # deepclip_mcp needs the optional extra "mcp" (the MCP SDK and ultralytics).
 # The `deepclip-mcp` command is installed even without it, so fail here with how to install it.
 try:
     from mcp.server import MCPServer
+    from mcp.types import ToolAnnotations
 except ModuleNotFoundError as e:
-    if e.name not in ("mcp", "mcp.server"):
+    if e.name not in ("mcp", "mcp.server", "mcp.types"):
         raise
     raise ModuleNotFoundError(
         "deepclip-mcp needs the MCP Python SDK (mcp>=2.0.0), which is not installed.\n"
@@ -31,42 +33,33 @@ except (
     ) from None
 from pydantic import Field
 
-# Create the MCP server named "deepclip"; the @mcp.tool() functions below are exposed to AI agents as its tools
-mcp = MCPServer("deepclip")
+from deepclip_mcp.predictors import MODELS, image_predictor, video_predictor
+from deepclip_mcp.schemas import AggMode, ForgeryResult, Mode
 
-# "fast" = EfficientNet-B0 backbone (224x224 input), "pro" = EfficientNet-B5 backbone (384x384 input)
-MODELS = {
-    "fast": "deepclip_b0_v2_ap",
-    "pro": "deepclip_b5_v2_ap",
-}
+__all__ = ["main", "mcp"]
 
-Mode = Annotated[
-    Literal["fast", "pro"],
-    Field(
-        description=(
-            "'fast' (default): DeepClip-B0, quick and light, fine on CPU. "
-            "'pro': DeepClip-B5, slower and heavier but more accurate; "
-            "use it for a second opinion when 'fast' gives a prob near 0.5 or the user asks for the most accurate check."
-        )
+mcp = MCPServer(
+    "deepclip",
+    instructions=(
+        "DeepClip checks whether a face in a local image or video has been manipulated (deepfake / face forgery). "
+        "Pass absolute file paths. Results are statistical estimates from a model, not proof."
     ),
-]
+)
 
 
-@lru_cache(maxsize=4)
-def _image_predictor(model_name: str):
-    from deepclip.detect import ClipImagePredictor
-
-    return ClipImagePredictor(model_name=model_name)
-
-
-@lru_cache(maxsize=4)
-def _video_predictor(model_name: str):
-    from deepclip.detect import ClipVideoPredictor
-
-    return ClipVideoPredictor(model_name=model_name)
+# Both tools only read a local file and run a model on it: no side effects, same input gives the same result.
+# (The model weights are downloaded on first use, but that is a cache fill, not interaction with the outside world.)
+def _read_only(title: str) -> ToolAnnotations:
+    return ToolAnnotations(
+        title=title,
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    )
 
 
-@mcp.tool()
+@mcp.tool(annotations=_read_only("Detect Image Forgery"))
 def detect_image_forgery(
     image_path: Annotated[
         str,
@@ -75,34 +68,22 @@ def detect_image_forgery(
         ),
     ],
     mode: Mode = "fast",
-) -> dict:
+) -> ForgeryResult:
     """Check whether the face in an image has been manipulated (deepfake / face forgery) with DeepClip.
 
-    DeepClip finds the largest face in the image, crops it, and returns how likely it is
-    that the face is fake, plus which forgery artifacts are visible in which face region.
+    DeepClip finds the largest face in the image, crops it, and returns how likely it is that the face is fake,
+    plus which forgery artifacts are visible in which face region.
     The first call with a given mode downloads the model weights and loads the model, so it can take a while.
-
-    Returns a dict:
-        face_found (bool): False when no face was found or the file could not be read or processed.
-            In that case prob is 0.5 and artifacts is null; treat it as "no result", not as an uncertain verdict.
-        prob (float, 0-1): probability that the face is fake. Above 0.5 leans fake, below 0.5 leans real;
-            the closer to 0 or 1, the more confident the model.
-        artifacts (dict | null): {region: {artifact type: probability 0-1}}, e.g. artifacts["mouth"]["blur"].
-            region        : "face", "eyes", "nose", "mouth"
-            artifact type : "blur", "color", "texture", "structure", "blend"
-            A high value means that artifact is likely visible in that region; use it to explain
-            why the face looks fake (for example, a blurry, badly blended mouth).
-        model (str): the DeepClip model that was used.
 
     This is a statistical estimate from a model, not proof; say so when reporting the result.
     """
     model_name = MODELS[mode]
     with contextlib.redirect_stdout(sys.stderr):  # stdout carries the MCP protocol
-        r = _image_predictor(model_name).predict_img_artifacts(image_path)
-    return {"face_found": r["artifacts"] is not None, **r, "model": model_name}
+        r = image_predictor(model_name).predict_img_artifacts(image_path)
+    return ForgeryResult(face_found=r["artifacts"] is not None, **r, model=model_name)
 
 
-@mcp.tool()
+@mcp.tool(annotations=_read_only("Detect Video Forgery"))
 def detect_video_forgery(
     video_path: Annotated[
         str,
@@ -119,50 +100,31 @@ def detect_video_forgery(
             description="How many frames to sample evenly across the whole video. More frames is slower but steadier.",
         ),
     ] = 20,
-    agg_mode: Annotated[
-        Literal["conf", "mean", "vote"],
-        Field(
-            description=(
-                "How the per-frame fake probabilities are combined into one prob. "
-                "'conf' (default): mean of the confident frames (>0.8 or <0.2) when enough frames agree, otherwise the mean. "
-                "'mean': plain mean of all frames. "
-                "'vote': share of frames whose probability is over 0.5."
-            )
-        ),
-    ] = "conf",
-) -> dict:
+    agg_mode: AggMode = "conf",
+) -> ForgeryResult:
     """Check whether the face in a video has been manipulated (deepfake / face forgery) with DeepClip.
 
     DeepClip samples num_frames frames evenly across the video, crops the largest face in each frame,
-    predicts each frame, and combines them into one result.
+    predicts each frame, and combines them into one result: prob is combined with agg_mode,
+    artifacts are averaged over the frames.
     The first call with a given mode downloads the model weights and loads the model, so it can take a while.
-
-    Returns a dict:
-        face_found (bool): False when no face was found in any sampled frame or the video could not be read or processed.
-            In that case prob is 0.5 and artifacts is null; treat it as "no result", not as an uncertain verdict.
-        prob (float, 0-1): probability that the video's face is fake, combined over the frames with agg_mode.
-            Above 0.5 leans fake, below 0.5 leans real; the closer to 0 or 1, the more confident the model.
-        artifacts (dict | null): {region: {artifact type: probability 0-1}}, averaged over the frames,
-            e.g. artifacts["eyes"]["texture"].
-            region        : "face", "eyes", "nose", "mouth"
-            artifact type : "blur", "color", "texture", "structure", "blend"
-            A high value means that artifact is likely visible in that region; use it to explain
-            why the face looks fake.
-        model (str): the DeepClip model that was used.
 
     This is a statistical estimate from a model, not proof; say so when reporting the result.
     """
     model_name = MODELS[mode]
     with contextlib.redirect_stdout(sys.stderr):  # stdout carries the MCP protocol
-        r = _video_predictor(model_name).predict_video_artifacts(
+        r = video_predictor(model_name).predict_video_artifacts(
             video_path, num_frames, agg_mode
         )
-    return {"face_found": r["artifacts"] is not None, **r, "model": model_name}
+    return ForgeryResult(face_found=r["artifacts"] is not None, **r, model=model_name)
 
 
-def main():
+def main() -> None:
+    """Run the server over stdio (entry point of the `deepclip-mcp` command)."""
     mcp.run()
 
 
-if __name__ == "__main__":
+if (
+    __name__ == "__main__"
+):  # python -m deepclip_mcp.server (kept for v1.4.1 users; prefer python -m deepclip_mcp)
     main()
