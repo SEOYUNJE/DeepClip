@@ -8,7 +8,7 @@ build-backend = "setuptools.build_meta"
 # ─────────────────────────────────────────────
 [project]
 name = "deepclip"            # pip install deepclip 할 때 이 이름
-version = "1.4.1"
+version = "1.4.2"
 description = "Region-Aware Face Forgery Artifact Description with Contrastive Language-Image Pre-training"
 readme = "README.md"         # PyPI 페이지에 표시될 설명 (마크다운)
 requires-python = ">=3.10"   # `int | None` 문법 + torch 하한
@@ -53,7 +53,7 @@ mcp = [
 # uvx --from "deepclip[mcp]" deepclip-mcp 로 MCP 서버 실행
 # ─────────────────────────────────────────────
 [project.scripts]
-deepclip-mcp = "deepclip_mcp.server:main"  # deepclip 밖에 둬서 torch 없이 바로 시작
+deepclip-mcp = "deepclip_mcp:main"  # deepclip 밖에 둬서 torch 없이 바로 시작 (python -m deepclip_mcp 와 동일)
 
 [project.urls]
 Homepage = "https://github.com/SEOYUNJE/DeepClip"
