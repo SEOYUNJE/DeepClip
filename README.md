@@ -1,5 +1,7 @@
 # DeepClip
 
+<!-- mcp-name: io.github.SEOYUNJE/deepclip -->
+
 <p align="center">
   <img src="https://img.shields.io/github/license/SEOYUNJE/DeepClip?style=flat-square&color=555555&logo=github&logoColor=white" alt="License">
   <img src="https://img.shields.io/github/stars/SEOYUNJE/DeepClip?style=flat-square&color=FFD700&logo=github&logoColor=white" alt="Stars">
@@ -260,13 +262,12 @@ result = predictor.predict_video_artifacts(video_path = "path/to/video.mp4", num
 
 ## 🤖 Use as an MCP Tool
 
-DeepClip ships an [MCP](https://modelcontextprotocol.io) server, `deepclip-mcp`, so AI agents such as Claude Code,
-Claude Desktop and Cursor can call it as a tool: ask *"Is the face in `C:/videos/interview.mp4` a deepfake?"* and the
-agent runs DeepClip on your machine and explains the result.
+`deepclip-mcp` is a local [MCP](https://modelcontextprotocol.io) server that lets AI agents such as Claude Code,
+Claude Desktop and Cursor check images and videos for deepfakes. It runs on your machine: the agent passes local file
+paths, and nothing is uploaded.
 
-The `mcp` extra installs the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) (`mcp>=2.0.0`) and
-the `detect` extra. With [`uv`](https://docs.astral.sh/uv/), `uvx` installs and runs it in one step, so there is
-nothing to install beforehand.
+**Before you add it:** install [`uv`](https://docs.astral.sh/uv/), then run `uv tool install "deepclip[mcp]"` once.
+The first start downloads PyTorch (a few GB), which can take longer than the 30 seconds MCP clients wait.
 
 **Claude Code**
 
@@ -274,7 +275,7 @@ nothing to install beforehand.
 claude mcp add deepclip -- uvx --from "deepclip[mcp]" deepclip-mcp
 ```
 
-**Claude Desktop, Cursor and other MCP clients** (`claude_desktop_config.json`, `.cursor/mcp.json`, ...)
+**Claude Desktop, Cursor and other clients** (`claude_desktop_config.json`, `.cursor/mcp.json`, ...)
 
 ```json
 {
@@ -287,37 +288,20 @@ claude mcp add deepclip -- uvx --from "deepclip[mcp]" deepclip-mcp
 }
 ```
 
-Without `uv`, run `pip install "deepclip[mcp]"` and use `deepclip-mcp` as the command.
+Without `uv`: `pip install "deepclip[mcp]"`, then use `deepclip-mcp` as the command.
 
-| Tool | Arguments | Description |
-| ---- | --------- | ----------- |
+| Tool | Arguments | Returns |
+| ---- | --------- | ------- |
 | `detect_image_forgery` | `image_path`, `mode` | Fake probability + artifact scores of the largest face in an image |
-| `detect_video_forgery` | `video_path`, `mode`, `num_frames`, `agg_mode` | Same for a video, aggregated over `num_frames` sampled frames (see `agg_mode` above) |
+| `detect_video_forgery` | `video_path`, `mode`, `num_frames` (20), `agg_mode` (`conf`) | The same, aggregated over sampled frames (see [`agg_mode`](#option-b-pip)) |
 
-| `mode` | Model | Description |
-| ------ | ----- | ----------- |
-| `fast` (default) | `deepclip_b0_v2_ap` | Quick and light, fine on CPU |
-| `pro` | `deepclip_b5_v2_ap` | Slower but more accurate; agents use it as a second opinion when `fast` is near 0.5 |
+`mode` is `fast` (default, `deepclip_b0_v2_ap`, fine on CPU) or `pro` (`deepclip_b5_v2_ap`, slower but more accurate).
+Both tools return `face_found`, `prob`, `artifacts` (the same shape as [`predict_*_artifacts`](#option-b-pip)) and
+`model`. `face_found: false` means no face was found or the file could not be read, so treat it as no result, not as
+a 50% verdict. The first call of each mode downloads and loads the model, so it takes a while.
 
-**Output of both tools**
-
-```python
-{
-    "face_found": True,           # False when no face is found or the file cannot be read (prob 0.5, artifacts None)
-    "prob": 0.9634,               # fake probability
-    "artifacts": {                # same as predict_*_artifacts
-        "face":  {"blur": 0.12, "color": 0.08, "texture": 0.21, "structure": 0.05, "blend": 0.64},
-        "eyes":  {...},
-        "nose":  {...},
-        "mouth": {...},
-    },
-    "model": "deepclip_b0_v2_ap",
-}
-```
-
-> [!NOTE]
-> The server runs locally, so the agent passes paths to files on your machine. The first call of each mode downloads
-> the model weights and the YOLO face detector and loads them, which can take a while; later calls reuse them.
+Works on local files only, not URLs. The score is a statistical estimate from a model trained on FaceForensics++, not
+proof.
 
 ## 🐳 Building Docker Image
 
