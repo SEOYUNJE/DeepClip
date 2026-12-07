@@ -1,0 +1,20 @@
+{
+  "name": "deepclip",
+  "displayName": "DeepClip",
+  "version": "1.0.0",
+  "description": "Check local images and videos for face forgery (deepfakes) with DeepClip, and explain which artifacts appear in which face region",
+  "author": {
+    "name": "seoyunje",
+    "url": "https://github.com/SEOYUNJE"
+  },
+  "homepage": "https://github.com/SEOYUNJE/DeepClip",
+  "repository": "https://github.com/SEOYUNJE/DeepClip",
+  "license": "MIT",
+  "keywords": [
+    "deepfake",
+    "face-forgery",
+    "detection",
+    "mcp",
+    "clip"
+  ]
+}

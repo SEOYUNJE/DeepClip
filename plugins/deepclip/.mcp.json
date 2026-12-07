@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "deepclip": {
+      "command": "uvx",
+      "args": ["--from", "deepclip[mcp]>=1.4.1", "deepclip-mcp"]
+    }
+  }
+}

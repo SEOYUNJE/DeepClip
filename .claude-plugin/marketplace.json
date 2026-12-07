@@ -1,0 +1,18 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "deepclip",
+  "description": "DeepClip plugins for Claude Code: deepfake detection with region-aware artifact explanations",
+  "owner": {
+    "name": "seoyunje",
+    "url": "https://github.com/SEOYUNJE"
+  },
+  "plugins": [
+    {
+      "name": "deepclip",
+      "source": "./plugins/deepclip",
+      "description": "Check local images and videos for face forgery (deepfakes) with DeepClip, and explain which artifacts appear in which face region",
+      "category": "security",
+      "tags": ["deepfake", "face-forgery", "detection", "mcp", "computer-vision"]
+    }
+  ]
+}

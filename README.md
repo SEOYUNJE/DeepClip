@@ -269,7 +269,15 @@ paths, and nothing is uploaded.
 **Before you add it:** install [`uv`](https://docs.astral.sh/uv/), then run `uv tool install "deepclip[mcp]"` once.
 The first start downloads PyTorch (a few GB), which can take longer than the 30 seconds MCP clients wait.
 
-**Claude Code**
+**Claude Code plugin** (recommended): the MCP server plus a `deepfake-check` skill that tells Claude when to use
+`fast` or `pro` and how to report the result
+
+```bash
+/plugin marketplace add SEOYUNJE/DeepClip
+/plugin install deepclip@deepclip
+```
+
+**Claude Code** (MCP server only)
 
 ```bash
 claude mcp add deepclip -- uvx --from "deepclip[mcp]" deepclip-mcp
