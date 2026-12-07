@@ -9,10 +9,16 @@
   "plugins": [
     {
       "name": "deepclip",
-      "source": "./plugins/deepclip",
+      "source": "./",
       "description": "Check local images and videos for face forgery (deepfakes) with DeepClip, and explain which artifacts appear in which face region",
       "category": "security",
-      "tags": ["deepfake", "face-forgery", "detection", "mcp", "computer-vision"]
+      "tags": [
+        "deepfake",
+        "face-forgery",
+        "detection",
+        "mcp",
+        "computer-vision"
+      ]
     }
   ]
 }
