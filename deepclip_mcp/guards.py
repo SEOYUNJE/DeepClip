@@ -44,8 +44,8 @@ def sniff_kind(path: str) -> Literal["image", "video"] | None:
     return None
 
 
-def video_duration_seconds(path: str) -> float:
-    """Duration of a video from its frame count and FPS (0.0 when it cannot be read)."""
+def video_duration_seconds(path: str) -> float | None:
+    """Duration of a video from its frame count and FPS (None when it cannot be read)."""
     import cv2
 
     cap = cv2.VideoCapture(path)
@@ -55,7 +55,7 @@ def video_duration_seconds(path: str) -> float:
     finally:
         cap.release()
     if not fps or fps <= 0 or not frames or frames <= 0:
-        return 0.0
+        return None
     return float(frames) / float(fps)
 
 
@@ -69,12 +69,16 @@ def validate_media(path: str, kind: Literal["image", "video"]) -> None:
     if actual is None:
         raise MediaRejected(f"The file is not a supported {kind} file.")
     if actual != kind:
-        raise MediaRejected(f"Expected an {kind} file, but got a {actual} file.")
+        raise MediaRejected(f"Expected {'an' if kind == 'image' else 'a'} {kind} file, but got {'an' if actual == 'image' else 'a'} {actual} file.")
     limit = MAX_IMAGE_BYTES if kind == "image" else MAX_VIDEO_BYTES
     if size > limit:
         raise MediaRejected(f"The {kind} is larger than the {limit // (1024 * 1024)} MB limit.")
-    if kind == "video" and video_duration_seconds(path) > MAX_VIDEO_SECONDS:
-        raise MediaRejected(f"The video is longer than the {MAX_VIDEO_SECONDS} second limit.")
+    if kind == "video":
+        duration = video_duration_seconds(path)
+        if duration is None:
+            raise MediaRejected("The video could not be read.")
+        if duration > MAX_VIDEO_SECONDS:
+            raise MediaRejected(f"The video is longer than the {MAX_VIDEO_SECONDS} second limit.")
 
 
 def validate_num_frames(num_frames: int) -> None:

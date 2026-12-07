@@ -1,5 +1,6 @@
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -80,6 +81,13 @@ def test_video_at_120s_accepted(tmp_path, monkeypatch):
     validate_media(write(tmp_path, "a.mp4", MP4), "video")
 
 
+def test_unreadable_video_duration_rejected(tmp_path, monkeypatch):
+    monkeypatch.setattr(guards, "video_duration_seconds", lambda p: None)
+    with pytest.raises(MediaRejected, match="could not be read") as e:
+        validate_media(write(tmp_path, "a.mp4", MP4), "video")
+    assert str(tmp_path) not in str(e.value)
+
+
 def test_num_frames_bounds():
     with pytest.raises(MediaRejected):
         validate_num_frames(0)
@@ -94,5 +102,5 @@ def test_guards_and_checks_do_not_import_mcp():
         "import sys, deepclip_mcp.guards, deepclip_mcp.checks; "
         "assert 'mcp' not in sys.modules, 'mcp imported'"
     )
-    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=Path(__file__).resolve().parent.parent)
     assert r.returncode == 0, r.stderr
