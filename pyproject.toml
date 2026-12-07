@@ -46,6 +46,10 @@ mcp = [
     "deepclip[detect]",
     "mcp>=2.0.0,<3.0.0",    
 ]
+# 테스트 실행: pip install deepclip[test]
+test = [
+    "pytest",
+]
 
 # ─────────────────────────────────────────────
 # [project.scripts]
@@ -67,3 +71,7 @@ deepclip = [
     "data/text/*.gz",        # CLIP BPE vocab (tokenizer가 런타임에 읽음)
     "config/*.yaml",
 ]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

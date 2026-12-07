@@ -7,6 +7,8 @@ Kept outside the deepclip package so the server starts without loading torch.
     ├── __main__.py    python -m deepclip_mcp
     ├── server.py      MCPServer instance and the tools
     ├── schemas.py     tool input types and the ForgeryResult output schema
+    ├── checks.py      run_image_check / run_video_check, shared by the local and remote servers
+    ├── guards.py      input checks (file type, size, length, num_frames); no mcp import
     └── predictors.py  DeepClip models, loaded lazily and cached
 """
 
