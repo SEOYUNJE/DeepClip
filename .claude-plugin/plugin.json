@@ -17,6 +17,7 @@
     "mcp",
     "clip"
   ],
+  "icon": "./assets/deepclip-icon.png",
   "mcpServers": {
     "deepclip": {
       "command": "uvx",
