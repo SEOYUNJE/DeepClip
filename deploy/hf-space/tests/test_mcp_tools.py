@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -15,7 +16,10 @@ PROBE = Path(__file__).resolve().parent / "_probe.py"
 
 def run_probe(kind):
     """Launch the MCP server in a fresh process (Gradio lists no tools on a second launch in one process)."""
-    p = subprocess.run([sys.executable, str(PROBE), kind], capture_output=True, text=True, timeout=120, encoding="utf-8")
+    p = subprocess.run(
+        [sys.executable, str(PROBE), kind], capture_output=True, text=True, timeout=120, encoding="utf-8",
+        env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"},
+    )
     lines = [ln for ln in p.stdout.splitlines() if ln.startswith("PROBE:")]
     assert lines, p.stdout + p.stderr
     return json.loads(lines[-1][len("PROBE:"):])
@@ -139,3 +143,43 @@ def test_mcp_tool_names_and_params():
     assert img["mode"]["enum"] == ["fast", "pro"]
     assert vid["agg_mode"]["enum"] == ["conf", "mean", "vote"]
     assert "not proof" in out["detect_image_forgery"]["description"]
+    assert vid["num_frames"]["type"] == "integer"
+
+
+def test_fractional_num_frames_is_rejected(fake, tmp_path):
+    with pytest.raises(gr.Error, match="whole number"):
+        mcp_tools.detect_video_forgery(_write(tmp_path, "a.mp4", MP4), num_frames=20.5)
+    assert fake.calls == []
+
+
+def test_float_whole_num_frames_reaches_predictor_as_int(fake, tmp_path, monkeypatch):
+    monkeypatch.setattr(guards, "video_duration_seconds", lambda path: 5.0)
+    mcp_tools.detect_video_forgery(_write(tmp_path, "a.mp4", MP4), num_frames=20.0)
+    assert fake.calls
+    n = fake.calls[0][1]
+    assert n == 20 and type(n) is int
+
+
+def test_ensure_predictor_builds_once_under_concurrency(monkeypatch):
+    import threading
+    import time
+
+    count = []
+
+    def factory(name):
+        count.append(name)
+        time.sleep(0.2)
+        return object()
+
+    cache = {}
+
+    def cached(name):  # like lru_cache without its own locking
+        if name not in cache:
+            cache[name] = factory(name)
+        return cache[name]
+
+    monkeypatch.setattr(predictors, "image_predictor", cached)
+    ts = [threading.Thread(target=mcp_tools._ensure_predictor, args=("image", "m")) for _ in range(2)]
+    [t.start() for t in ts]
+    [t.join(10) for t in ts]
+    assert count == ["m"]

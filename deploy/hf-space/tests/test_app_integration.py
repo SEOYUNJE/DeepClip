@@ -83,3 +83,12 @@ def test_api_info_lists_the_mcp_endpoints(combined):
     assert "/detect_image_forgery" in info and "/detect_video_forgery" in info
     # "analyze" is "undocumented" (hidden from MCP), so it is callable but not listed in the API docs
     assert "/analyze" not in info
+
+
+def test_heavy_events_share_one_concurrency_group(combined):
+    heavy = {"predict", "detect_image_forgery", "detect_video_forgery"}
+    fns = [f for f in combined.demo.fns.values() if f.name in heavy]
+    assert {f.name for f in fns} == heavy
+    for f in fns:
+        assert f.concurrency_id == "deepclip", f.name
+        assert f.concurrency_limit == 1, f.name

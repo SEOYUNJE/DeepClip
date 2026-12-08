@@ -604,6 +604,7 @@ with gr.Blocks(title="DeepClip · Face Forgery Analysis", delete_cache=(60, 300)
         "fn": predict,
         "inputs": [file_input, frames_in, agg_in],
         "outputs": [report_output, raw_output],
+        "concurrency_id": "deepclip",
         "concurrency_limit": 1,  # CPU Space: one analysis at a time, the rest wait in the queue
         "trigger_mode": "always_last",
         "show_progress": "hidden",  # the report card shows its own 'Analyzing…' state

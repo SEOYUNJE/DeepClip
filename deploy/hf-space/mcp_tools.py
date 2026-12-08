@@ -19,11 +19,20 @@ from deepclip_mcp.guards import MediaRejected, validate_media, validate_num_fram
 __all__ = ["detect_image_forgery", "detect_video_forgery", "register_mcp_tools", "start_preload"]
 
 _preload_thread: threading.Thread | None = None
+_predictor_lock = threading.Lock()
+CONCURRENCY_ID = "deepclip"  # shared with the demo's heavy events so only one analysis runs at a time
+
+
+def _ensure_predictor(kind: str, model_name: str):
+    """Build (or fetch the cached) predictor under a lock, so the preload and a first request never load it twice."""
+    factory = predictors.image_predictor if kind == "image" else predictors.video_predictor
+    with _predictor_lock:
+        return factory(model_name)
 
 
 def _preload_fast() -> None:
     try:
-        predictors.image_predictor(predictors.MODELS["fast"])
+        _ensure_predictor("image", predictors.MODELS["fast"])
     except Exception:
         print("DeepClip MCP: preloading the 'fast' model failed", file=sys.stderr)
         traceback.print_exc()
@@ -53,6 +62,7 @@ def detect_image_forgery(file: str, mode: Literal["fast", "pro"] = "fast") -> di
     """
     try:
         validate_media(str(file), "image")
+        _ensure_predictor("image", predictors.MODELS[mode])
         return run_image_check(str(file), mode).model_dump()
     except MediaRejected as e:
         raise gr.Error(str(e)) from None
@@ -79,8 +89,12 @@ def detect_video_forgery(
         agg_mode: How the per-frame fake probabilities are combined into one prob. 'conf' (default): mean of the confident frames (>0.8 or <0.2) when enough frames agree, otherwise the mean. 'mean': plain mean of all frames. 'vote': share of frames whose probability is over 0.5.
     """
     try:
+        if num_frames != int(num_frames):
+            raise gr.Error("num_frames must be a whole number")
+        num_frames = int(num_frames)
         validate_num_frames(num_frames)
         validate_media(str(file), "video")
+        _ensure_predictor("video", predictors.MODELS[mode])
         return run_video_check(str(file), mode, num_frames, agg_mode).model_dump()
     except MediaRejected as e:
         raise gr.Error(str(e)) from None
@@ -99,12 +113,17 @@ def register_mcp_tools(demo: gr.Blocks) -> None:
                 img_mode = gr.Radio(["fast", "pro"], value="fast", label="mode")
                 img_out = gr.JSON(label="Result")
                 gr.Button("Check image").click(
-                    detect_image_forgery, [img, img_mode], img_out, api_name="detect_image_forgery"
+                    detect_image_forgery,
+                    [img, img_mode],
+                    img_out,
+                    api_name="detect_image_forgery",
+                    concurrency_limit=1,
+                    concurrency_id=CONCURRENCY_ID,
                 )
             with gr.Tab("Video"):
                 vid = gr.File(label="Video", type="filepath")
                 vid_mode = gr.Radio(["fast", "pro"], value="fast", label="mode")
-                vid_frames = gr.Slider(1, 40, value=20, step=1, label="num_frames")
+                vid_frames = gr.Slider(1, 40, value=20, step=1, precision=0, label="num_frames")
                 vid_agg = gr.Radio(["conf", "mean", "vote"], value="conf", label="agg_mode")
                 vid_out = gr.JSON(label="Result")
                 gr.Button("Check video").click(
@@ -112,4 +131,6 @@ def register_mcp_tools(demo: gr.Blocks) -> None:
                     [vid, vid_mode, vid_frames, vid_agg],
                     vid_out,
                     api_name="detect_video_forgery",
+                    concurrency_limit=1,
+                    concurrency_id=CONCURRENCY_ID,
                 )
