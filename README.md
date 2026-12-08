@@ -345,10 +345,9 @@ if you only have a local file, put it somewhere publicly reachable first, or use
 
 - **Limits:** images up to 10 MB; videos up to 50 MB and 120 seconds; `num_frames` 1 to 40. Requests run one at a time
   (4 can wait in the queue).
-- **Speed:** `fast` is `deepclip_b0_v2_ap`, `pro` is `deepclip_b5_v2_ap` and is slower on the Space's CPU. The first
+- **Speed:** `fast` is `deepclip_b0_v2_ap`, `pro` is `deepclip_b5_v2_ap` and is slower. The first
   call after the Space has been asleep can take minutes while it wakes up.
-- **Privacy:** the Space downloads your URL and keeps the file for a few minutes at most (its cache is cleaned every
-  minute for files older than 5 minutes). Use the local server for anything sensitive.
+- **Privacy:** the Space downloads your URL and keeps the file for a few minutes at most. Use the local server for anything sensitive.
 - **Availability:** this is the free hosted demo Space, so availability is best-effort.
 - **Use:** research and education only, under the FaceForensics++ terms. The score is a statistical estimate, not
   proof.

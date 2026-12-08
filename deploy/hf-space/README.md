@@ -14,7 +14,7 @@ short_description: Region-Aware Face Forgery Artifact Description with CLIP
 
 # DeepClip
 
-Face forgery (deepfake) analysis with [DeepClip](https://github.com/KoreaPeter/DeepClip). Upload an image or a video in the demo above.
+Face forgery (deepfake) analysis with [DeepClip](https://github.com/SEOYUNJE/DeepClip). Upload an image or a video in the demo above.
 
 ## Remote MCP server
 
@@ -35,6 +35,6 @@ Parameters: `file` is a public `http://` or `https://` URL (local paths are not 
 
 Limits: images up to 10 MB; videos up to 50 MB and 120 seconds. Requests run one at a time on shared CPU hardware, so the first call after a cold start can be slow.
 
-Results are a statistical estimate, not proof. They can be wrong, so do not use them as the only basis for a decision about a person. This Space is for research and education.
+Results are a statistical estimate, not proof. They can be wrong, so do not use them as the only basis for a decision about a person. This Space is for non-commercial research and education only, under the FaceForensics++ terms.
 
 Configuration reference: https://huggingface.co/docs/hub/spaces-config-reference

@@ -156,9 +156,10 @@ async def main() -> int:
                 except Exception as e:  # noqa: BLE001 - report every combination
                     failures += 1
                     secs = time.perf_counter() - start
-                    print(
-                        f"FAIL {mode:4} {tool:21} {secs:6.1f}s {type(e).__name__}: {e}"
-                    )
+                    why = repr(e)
+                    if isinstance(e, TimeoutError):
+                        why += f" (timed out after {args.timeout:g}s)"
+                    print(f"FAIL {mode:4} {tool:21} {secs:6.1f}s {why}")
 
         # Informational: Gradio's MCP layer is known to reject uploaded server paths (URL-only validation).
         base = args.mcp_url.split("/gradio_api/")[0].rstrip("/")
@@ -179,7 +180,7 @@ async def main() -> int:
                 print(f"INFO upload {tool}: accepted, prob={out.get('prob')}")
             except Exception as e:  # noqa: BLE001
                 print(
-                    f"INFO upload {tool}: not accepted ({type(e).__name__}: {str(e)[:150]})"
+                    f"INFO upload {tool}: not accepted ({repr(e)[:150]})"
                 )
 
     print(
@@ -192,5 +193,5 @@ if __name__ == "__main__":
     try:
         sys.exit(asyncio.run(main()))
     except Exception as e:  # noqa: BLE001 - e.g. the endpoint cannot be reached
-        print(f"FAIL cannot talk to the server: {type(e).__name__}: {e}")
+        print(f"FAIL cannot talk to the server: {e!r}")
         sys.exit(1)
