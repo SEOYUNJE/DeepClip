@@ -1,3 +1,5 @@
 --extra-index-url https://download.pytorch.org/whl/cpu
+torch
 deepclip[detect]>=1.5.0
-gradio[mcp]
+gradio[mcp]==6.19.0
+transformers>=5.20.2

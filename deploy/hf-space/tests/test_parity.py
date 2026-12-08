@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-import app
+import mcp_tools
 from deepclip_mcp.checks import run_image_check
 
 pytestmark = pytest.mark.skipif(
@@ -12,8 +12,10 @@ pytestmark = pytest.mark.skipif(
 
 @pytest.mark.parametrize("mode", ["fast", "pro"])
 def test_same_image_same_result_local_and_space_function(mode):
-    path = os.environ["DEEPCLIP_PARITY_IMAGE"]
+    path = os.environ.get("DEEPCLIP_PARITY_IMAGE")
+    if not path:
+        pytest.skip("set DEEPCLIP_PARITY_IMAGE to an image path")
     local = run_image_check(path, mode).model_dump()
-    remote = app.detect_image_forgery(path, mode)
+    remote = mcp_tools.detect_image_forgery(path, mode)
     assert abs(local["prob"] - remote["prob"]) <= 1e-6
     assert local["artifacts"] == remote["artifacts"]
