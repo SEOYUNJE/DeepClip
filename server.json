@@ -3,7 +3,7 @@
   "name": "io.github.SEOYUNJE/deepclip",
   "title": "DeepClip",
   "description": "Detect deepfakes in local images and videos, with artifact scores for each face region",
-  "version": "1.4.2",
+  "version": "1.5.0",
   "websiteUrl": "https://github.com/SEOYUNJE/DeepClip#-use-as-an-mcp-tool",
   "repository": {
     "url": "https://github.com/SEOYUNJE/DeepClip",
@@ -13,13 +13,13 @@
     {
       "registryType": "pypi",
       "identifier": "deepclip",
-      "version": "1.4.2",
+      "version": "1.5.0",
       "runtimeHint": "uvx",
       "runtimeArguments": [
         {
           "type": "named",
           "name": "--from",
-          "value": "deepclip[mcp]==1.4.2"
+          "value": "deepclip[mcp]==1.5.0"
         }
       ],
       "transport": {
