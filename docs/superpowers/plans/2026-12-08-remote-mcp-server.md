@@ -4,7 +4,7 @@
 
 **Goal:** 로컬 `deepclip-mcp`와 같은 도구 이름·파라미터·결과 필드·가중치를, Gradio Space의 내장 MCP로 서비스한다. 입력은 공개 URL 또는 업로드한 파일이다.
 
-**Architecture:** 로컬 서버의 검사 본문을 `mcp` SDK에 의존하지 않는 `checks.py`로 분리하고, 크기·종류·길이 검사를 `guards.py`에 둔다. 새 Gradio Space(`KoreaPeter/deepclip-mcp`)의 `app.py`가 두 함수를 `launch(mcp_server=True)`로 노출한다. 업로드, 큐, MCP 엔드포인트는 Gradio가 제공한다.
+**Architecture:** 로컬 서버의 검사 본문을 `mcp` SDK에 의존하지 않는 `checks.py`로 분리하고, 크기·종류·길이 검사를 `guards.py`에 둔다. 기존 Gradio Space(`KoreaPeter/deepclip`)의 `app.py`가 `mcp_tools.py`의 두 함수를 `launch(mcp_server=True)`로 노출한다(새 Space는 무료 계정으로 만들 수 없어 기존 Space를 쓴다. 설계 문서 10절). 업로드, 큐, MCP 엔드포인트는 Gradio가 제공한다.
 
 **Tech Stack:** Python >=3.10, Gradio 6.19(`gradio[mcp]`), pydantic, pytest, 기존 `deepclip`.
 
@@ -17,8 +17,8 @@
 - `deepclip_mcp/checks.py`와 `deepclip_mcp/guards.py`는 `mcp` SDK를 임포트하지 않는다(Space의 `gradio[mcp]`와 `mcp` 버전이 충돌할 수 있다).
 - 모델은 `MODELS = {"fast": "deepclip_b0_v2_ap", "pro": "deepclip_b5_v2_ap"}`(`predictors.py`)만 쓴다. `HF_TOKEN`은 필요 없다(가중치는 GitHub Releases).
 - 한도: 이미지 10MB, 비디오 50MB·120초, `num_frames` 최대 40. 한도는 함수 안에서 추론 전에 검증한다.
-- Space: `KoreaPeter/deepclip-mcp`, SDK `gradio`, `sdk_version: 6.19.0`, 무료 CPU. 큐는 `demo.queue(default_concurrency_limit=1, max_size=4)`, 캐시는 `gr.Blocks(delete_cache=(60, 300))`.
-- `pyproject.toml`이 main에 push되면 GitHub Actions가 PyPI에 바로 배포한다(`.github/workflows/pypi-publish.yml`). 버전 올리기와 main push는 Task 4에서 사용자 확인 후에만 한다. Space의 `requirements.txt`는 PyPI의 `deepclip[detect]>=1.5.0`을 설치하므로 PyPI 배포가 Space 배포보다 먼저다.
+- Space: 기존 `KoreaPeter/deepclip`(새 Space 생성은 HF가 거절했다: 무료 계정은 Gradio/Docker Space 호스팅에 PRO 필요), SDK `gradio`, `sdk_version: 6.19.0`, `python_version: '3.13'`, 무료 CPU. 기존 데모의 UI, `analyze` API, Hub b5 파이프라인 동작은 바꾸지 않는다. 큐는 `demo.queue(default_concurrency_limit=1, max_size=4)`, 캐시는 `gr.Blocks(delete_cache=(60, 300))`.
+- `pyproject.toml`이 main에 push되면 GitHub Actions가 PyPI에 바로 배포한다(`.github/workflows/pypi-publish.yml`). 버전 올리기와 main push는 Task 5에서 사용자 확인 후에만 한다. Space의 `requirements.txt`는 PyPI의 `deepclip[detect]>=1.5.0`을 설치하므로 PyPI 배포가 Space 배포보다 먼저다.
 - 커밋 메시지는 gitmoji로 시작하고(`✨`, `♻️`, `✅`, `🔖`, `📝`), 끝에 `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`를 붙인다.
 - 이 환경에는 `mcp`, `gradio`가 설치되어 있지 않다. Gradio MCP의 URL 입력, 엔드포인트 경로, 도구 이름 형식은 Task 1에서 확인한 값을 쓴다.
 
@@ -178,7 +178,47 @@
 
 ---
 
-### Task 4: 릴리스, Space 배포, Registry 등록 (바깥에 영향이 가는 단계는 매번 사용자 확인)
+### Task 4: 기존 Space 소스를 저장소로 가져와 MCP 도구를 결합 (코드만, HF에는 올리지 않음)
+
+**Files:**
+- Create: `deploy/hf-space/mcp_tools.py`
+- Replace: `deploy/hf-space/app.py` — 기존 Space의 `app.py`(공개 파일 `https://huggingface.co/spaces/KoreaPeter/deepclip/resolve/main/app.py`를 `curl`로 받는다)에 최소한의 결합만 더한다.
+- Modify: `deploy/hf-space/requirements.txt`, `deploy/hf-space/README.md`
+- Move/Modify tests: `deploy/hf-space/tests/test_app.py` → `test_mcp_tools.py`(대상 모듈을 `mcp_tools`로), 새 `deploy/hf-space/tests/test_app_integration.py`
+
+**Interfaces:**
+- Consumes: Task 3의 `detect_image_forgery`, `detect_video_forgery`, `start_preload`(지금 `deploy/hf-space/app.py`에 있음).
+- Produces:
+  - `mcp_tools.py`: 위 세 함수(시그니처와 docstring 그대로)와 `register_mcp_tools(demo: gr.Blocks) -> None`. `with gr.Blocks(...) as demo:` 컨텍스트 안에서 호출하면 두 도구가 접힌 `gr.Accordion("MCP tools")` 아래의 최소 UI와 이벤트로 붙는다(`api_name`은 함수 이름과 같게).
+  - 결합된 `app.py`: 기존 코드 + `from mcp_tools import register_mcp_tools, start_preload` + Blocks 안에서 `register_mcp_tools(demo)` 호출 + `gr.Blocks(..., delete_cache=(60, 300))` + `__main__`에서 `start_preload()` 후 `demo.queue(default_concurrency_limit=1, max_size=4).launch(theme=THEME, css=CSS, mcp_server=True)`.
+  - 기존 데모가 만드는 이벤트(`analyze`가 붙은 `predict`)가 MCP 도구로 새어 나가는지는 실제로 확인해 정한다. 도구 목록이 `{"detect_image_forgery", "detect_video_forgery"}` 두 개가 되도록 한다. `api_visibility="undocumented"`처럼 MCP에서만 빠지고 `/gradio_api/call/analyze`는 계속 동작하는 설정이 있으면 그것을 쓰고, 없으면 `analyze`는 그대로 두고(공개 API 보존) 추가 도구를 허용하되 보고서에 근거를 적는다.
+
+- [ ] **Step 1: 기존 `app.py`를 `curl`로 받아 `deploy/hf-space/app.py`로 교체하기 전에, 지금의 Task 3 `app.py`의 두 함수와 `start_preload`를 `mcp_tools.py`로 옮긴다**(내용은 그대로). `register_mcp_tools`를 추가한다.
+
+- [ ] **Step 2: 테스트를 먼저 쓴다.**
+  - `test_mcp_tools.py`: Task 3의 `test_app.py`를 대상 모듈만 바꿔 이동한다(행동 단언은 유지). MCP 도구 목록 테스트는 `register_mcp_tools`를 단독 Blocks에 붙여 `{"detect_image_forgery", "detect_video_forgery"}`와 파라미터를 확인한다.
+  - `test_app_integration.py`: `transformers`와 `deepclip.data.text.template`를 `sys.modules`의 가짜 모듈로 대체(`REAL_TEXT`, `REGION_PHRASES`, `REGIONS`, `TYPE_PHRASES`, `TYPES`)한 뒤 결합된 `app.py`를 임포트해 (a) `demo`가 만들어지고, (b) 도구 목록이 정확히 위 두 개이며 기존 이벤트가 MCP 도구에 없고, (c) 임포트 시 `start_preload`가 호출되지 않고, (d) `launch`가 `__main__`에서만 호출됨을 확인한다. 기존 `analyze` 엔드포인트가 API 정보(`demo.get_api_info()`)에 그대로 남는지도 확인한다.
+
+- [ ] **Step 3: 실패 확인**
+
+  Run: `venv-space/Scripts/python -m pytest deploy/hf-space/tests -v` (venv는 `.superpowers/sdd/2026-12-08-remote-mcp-server/venv-space`)
+  Expected: FAIL
+
+- [ ] **Step 4: 구현한다.** `app.py`는 받은 원본에서 바꾸는 줄을 최소로 한다(위 Produces 목록). 원본의 UI 문구, CSS, `predict`, `_get_pipeline`은 건드리지 않는다. `requirements.txt`는 기존 4줄에서 `deepclip[detect]>=1.1.0`을 `deepclip[detect]>=1.5.0`으로 바꾸고 `gradio[mcp]==6.19.0`을 더한다(`--extra-index-url`, `torch`, `transformers>=5.20.2`는 유지). `README.md`는 기존 프런트매터(`title: DeepClip`, `emoji`, `colorFrom`, `colorTo`, `sdk: gradio`, `sdk_version: 6.19.0`, `python_version: '3.13'`, `app_file: app.py`, `pinned: false`, `license: mit`, `short_description`)를 그대로 두고 본문에만 MCP 안내(엔드포인트 `/gradio_api/mcp/`, 도구 두 개, 한도, "estimate, not proof", 연구·교육 용도)를 넣는다. 원본 README 프런트매터는 `https://huggingface.co/spaces/KoreaPeter/deepclip/resolve/main/README.md`에서 받아 확인한다.
+
+- [ ] **Step 5: 통과 확인 후 커밋한다**
+
+  Run: `venv-space/Scripts/python -m pytest deploy/hf-space/tests -v`
+  Expected: PASS(parity는 skip). 그리고 기존 `tests`도 `venv-main`에서 그대로 PASS.
+
+  ```bash
+  git add deploy
+  git commit -m "✨ Combine the MCP tools with the existing DeepClip Space source"
+  ```
+
+---
+
+### Task 5: 릴리스, Space 배포, Registry 등록 (바깥에 영향이 가는 단계는 매번 사용자 확인)
 
 **Files:**
 - Create: `deploy/smoke_remote.py`
@@ -204,7 +244,7 @@
 
 - [ ] **Step 4: [사용자 확인 필요] main에 push해 PyPI 배포를 시작한다.** `pypi-publish.yml`이 자동으로 배포한다. 확인: `pip index versions deepclip`에 1.5.0이 나온다.
 
-- [ ] **Step 5: [사용자 확인 필요] `deploy/hf-space/`의 `app.py`, `requirements.txt`, `README.md`를 Space `KoreaPeter/deepclip-mcp`에 올린다.** Space가 Running이 되고 빌드 로그에 설치 오류가 없는지 확인한다.
+- [ ] **Step 5: [사용자 확인 필요] 기존 Space `KoreaPeter/deepclip`을 수정한다.** 올리기 전에 Space의 현재 HEAD 커밋 SHA와 네 파일(`app.py`, `requirements.txt`, `README.md`, 새 `mcp_tools.py`)의 원본을 `.superpowers/` 아래에 백업해 롤백에 쓴다. `deploy/hf-space/`의 `app.py`, `mcp_tools.py`, `requirements.txt`, `README.md`를 올린다. Space가 Running이 되고 빌드 로그에 설치 오류가 없는지, 기존 데모(`example1.jpg` 분석)가 예전처럼 동작하는지 확인한다. 데모가 깨지면 백업 파일로 즉시 되돌린다.
 
 - [ ] **Step 6: `deploy/smoke_remote.py`를 구현해 실행한다**
 

@@ -109,3 +109,17 @@ HTTP 클라이언트 ── /gradio_api/upload ───────────
 - 무료 CPU에서 `pro` 비디오 분석은 클라이언트 타임아웃을 넘길 수 있다.
 - Space가 잠들면 첫 호출이 실패할 수 있다.
 - 약관 관점: 공개 엔드포인트 운영 전 FaceForensics++ 약관 적합성은 운영자(저자)가 판단한다.
+
+## 10. 개정 2: 기존 Space 활용 (2026-12-08)
+
+**이유**: 새 Space `KoreaPeter/deepclip-mcp`(Gradio, 공개) 생성이 HF에서 거절되었다. 응답: "Static Spaces are free for everyone, but hosting Gradio and Docker Spaces on free cpu-basic requires a PRO subscription." 사용자(저자)가 "기존 Space 활용"을 선택했다.
+
+이 절은 4절(접근 방식)의 새 Space 결정, 5.3의 새 Space 항목, 8절 1번을 대체한다. 나머지(입력은 `gr.File` 하나로 URL 또는 업로드, 한도, 도구 이름, 결과 필드, `checks`/`guards` 분리)는 그대로다.
+
+- **대상**: 기존 Space `KoreaPeter/deepclip`(Gradio 6.19.0, Python 3.13, CPU)에 MCP 도구 두 개를 추가한다. 새 Space는 만들지 않는다.
+- **저장소에 소스 보관**: Space의 `app.py`를 `deploy/hf-space/app.py`로 가져와 버전 관리한다. 도구는 `deploy/hf-space/mcp_tools.py`에 두고, `app.py`는 `register_mcp_tools(demo)` 호출, `delete_cache=(60, 300)`, `launch(mcp_server=True)`만 추가한다. 기존 데모의 UI, `analyze` API, Hub b5 파이프라인 동작은 바꾸지 않는다.
+- **가중치**: 데모는 Hub의 gated `deepclip_b5`(transformers 파이프라인, `HF_TOKEN`)를 계속 쓰고, MCP 도구는 `deepclip_mcp.checks`로 GitHub Releases의 `_v2_ap` 가중치(로컬과 동일)를 쓴다. 한 프로세스에 둘 다 올라간다(무료 CPU 16GB 안에서 허용 가능하다고 보지만 배포 후 확인한다).
+- **requirements**: 기존 줄에서 `deepclip[detect]>=1.1.0`을 `>=1.5.0`으로 바꾸고 `gradio[mcp]==6.19.0`을 더한다. 그래서 PyPI 1.5.0 배포가 Space 수정보다 먼저다.
+- **MCP 엔드포인트(확인 필요)**: `https://koreapeter-deepclip.hf.space/gradio_api/mcp/`.
+- **위험과 완화**: 공개 데모(좋아요 3개)를 수정하는 일이다. 올리기 전에 Space의 현재 HEAD와 원본 파일을 백업하고, 올린 직후 기존 데모가 동작하는지 확인하며, 깨지면 백업으로 즉시 되돌린다. 기존 `analyze` 이벤트가 MCP 도구로 노출되는지는 실제로 확인해 정한다(계획 Task 4).
+- **Task 1의 원격 확인**(Space 접두사, `upload_file_to_gradio`, 호스트 형태)은 이 Space에 배포한 뒤 수행한다(계획 Task 5).
