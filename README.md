@@ -30,7 +30,7 @@
 - [🧬 Model Zoo](#-model-zoo) - `deepclip_b0`, `deepclip_b5`, their LoRA text encoder versions `deepclip_b0_v2`, `deepclip_b5_v2` and the attention pooling versions `deepclip_b0_v2_ap`, `deepclip_b5_v2_ap`
 - [🤗 Try It Live: Hugging Face Spaces](#-try-it-live-hugging-face-spaces) - Upload an image or video to the Hugging Face Space, no install needed
 - [🔮 Predict Image & Video](#-predict-image--video) - Detect deepfakes and their artifacts via the Hugging Face Hub or `deepclip.detect`
-- [🤖 Use as an MCP Tool](#-use-as-an-mcp-tool) - Let AI agents (Claude, Cursor, ...) check images and videos for deepfakes through the `deepclip-mcp` server
+- [🤖 Use as an MCP Tool](#-use-as-an-mcp-tool) - Let AI agents (Claude, Cursor, ...) check images and videos for deepfakes through the `deepclip-mcp` server, or the hosted remote server
 - [🐳 Building Docker Image](#-building-docker-image) - Build or pull the FF++ preprocessing image
 - [🏃 Running Docker](#-running-docker) - Run the preprocessing pipeline on `DATA_ROOT`
 - [🗂️ Data Preparation](#️-data-preparation) - The 5 preprocessing steps from FF++ videos to annotated face crops
@@ -308,8 +308,49 @@ Both tools return `face_found`, `prob`, `artifacts` (the same shape as [`predict
 `model`. `face_found: false` means no face was found or the file could not be read, so treat it as no result, not as
 a 50% verdict. The first call of each mode downloads and loads the model, so it takes a while.
 
-Works on local files only, not URLs. The score is a statistical estimate from a model trained on FaceForensics++, not
-proof.
+The local server works on local files only, not URLs. The score is a statistical estimate from a model trained on
+FaceForensics++, not proof.
+
+### 🌐 Remote server
+
+Nothing to install: the [Hugging Face Space](https://huggingface.co/spaces/KoreaPeter/deepclip) also serves the same
+two tools over MCP, so a client can call DeepClip without PyTorch on your machine. The endpoint (streamable HTTP) is
+
+```
+https://koreapeter-deepclip.hf.space/gradio_api/mcp/
+```
+
+**Claude Code**
+
+```bash
+claude mcp add --transport http deepclip https://koreapeter-deepclip.hf.space/gradio_api/mcp/
+```
+
+**Claude Desktop, Cursor and other clients** (`claude_desktop_config.json`, `.cursor/mcp.json`, ...)
+
+```json
+{
+  "mcpServers": {
+    "deepclip": {
+      "url": "https://koreapeter-deepclip.hf.space/gradio_api/mcp/"
+    }
+  }
+}
+```
+
+The tools are `detect_image_forgery(file, mode)` and `detect_video_forgery(file, mode, num_frames, agg_mode)`, and they
+return the same `face_found`, `prob`, `artifacts` and `model` as the local server. The difference is the input: `file`
+is a **public `http://` or `https://` URL** of an image or video. Local file paths and `localhost` URLs are rejected, so
+if you only have a local file, put it somewhere publicly reachable first, or use the local server above.
+
+- **Limits:** images up to 10 MB; videos up to 50 MB and 120 seconds; `num_frames` 1 to 40. Requests run one at a time
+  (4 can wait in the queue).
+- **Speed:** `fast` is `deepclip_b0_v2_ap`, `pro` is `deepclip_b5_v2_ap` and is slower. The first
+  call after the Space has been asleep can take minutes while it wakes up.
+- **Privacy:** the Space downloads your URL and keeps the file for a few minutes at most. Use the local server for anything sensitive.
+- **Availability:** this is the free hosted demo Space, so availability is best-effort.
+- **Use:** research and education only, under the FaceForensics++ terms. The score is a statistical estimate, not
+  proof.
 
 ## 🐳 Building Docker Image
 

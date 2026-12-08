@@ -4,8 +4,6 @@ At startup only the MCP SDK and pydantic are imported; deepclip (and torch) is i
 see predictors.py.
 """
 
-import contextlib
-import sys
 from typing import Annotated
 
 # deepclip_mcp needs the optional extra "mcp" (the MCP SDK and ultralytics).
@@ -33,7 +31,7 @@ except (
     ) from None
 from pydantic import Field
 
-from deepclip_mcp.predictors import MODELS, image_predictor, video_predictor
+from deepclip_mcp.checks import run_image_check, run_video_check
 from deepclip_mcp.schemas import AggMode, ForgeryResult, Mode
 
 __all__ = ["main", "mcp"]
@@ -77,10 +75,7 @@ def detect_image_forgery(
 
     This is a statistical estimate from a model, not proof; say so when reporting the result.
     """
-    model_name = MODELS[mode]
-    with contextlib.redirect_stdout(sys.stderr):  # stdout carries the MCP protocol
-        r = image_predictor(model_name).predict_img_artifacts(image_path)
-    return ForgeryResult(face_found=r["artifacts"] is not None, **r, model=model_name)
+    return run_image_check(image_path, mode)
 
 
 @mcp.tool(annotations=_read_only("Detect Video Forgery"))
@@ -111,12 +106,7 @@ def detect_video_forgery(
 
     This is a statistical estimate from a model, not proof; say so when reporting the result.
     """
-    model_name = MODELS[mode]
-    with contextlib.redirect_stdout(sys.stderr):  # stdout carries the MCP protocol
-        r = video_predictor(model_name).predict_video_artifacts(
-            video_path, num_frames, agg_mode
-        )
-    return ForgeryResult(face_found=r["artifacts"] is not None, **r, model=model_name)
+    return run_video_check(video_path, mode, num_frames, agg_mode)
 
 
 def main() -> None:

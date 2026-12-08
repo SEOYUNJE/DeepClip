@@ -8,7 +8,7 @@ build-backend = "setuptools.build_meta"
 # ─────────────────────────────────────────────
 [project]
 name = "deepclip"            # pip install deepclip 할 때 이 이름
-version = "1.4.2"
+version = "1.5.0"
 description = "Region-Aware Face Forgery Artifact Description with Contrastive Language-Image Pre-training"
 readme = "README.md"         # PyPI 페이지에 표시될 설명 (마크다운)
 requires-python = ">=3.10"   # `int | None` 문법 + torch 하한
@@ -46,6 +46,10 @@ mcp = [
     "deepclip[detect]",
     "mcp>=2.0.0,<3.0.0",    
 ]
+# 테스트 실행: pip install deepclip[test]
+test = [
+    "pytest",
+]
 
 # ─────────────────────────────────────────────
 # [project.scripts]
@@ -67,3 +71,7 @@ deepclip = [
     "data/text/*.gz",        # CLIP BPE vocab (tokenizer가 런타임에 읽음)
     "config/*.yaml",
 ]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
