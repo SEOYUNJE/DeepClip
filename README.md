@@ -30,7 +30,7 @@
 - [🧬 Model Zoo](#-model-zoo) - `deepclip_b0`, `deepclip_b5`, their LoRA text encoder versions `deepclip_b0_v2`, `deepclip_b5_v2` and the attention pooling versions `deepclip_b0_v2_ap`, `deepclip_b5_v2_ap`
 - [🤗 Try It Live: Hugging Face Spaces](#-try-it-live-hugging-face-spaces) - Upload an image or video to the Hugging Face Space, no install needed
 - [🔮 Predict Image & Video](#-predict-image--video) - Detect deepfakes and their artifacts via the Hugging Face Hub or `deepclip.detect`
-- [🤖 Use as an MCP Tool](#-use-as-an-mcp-tool) - Let AI agents (Claude, Cursor, ...) check images and videos for deepfakes through the `deepclip-mcp` server, or the hosted remote server
+- [🔌 Claude Code Plugin](#-claude-code-plugin) - Install DeepClip in Claude Code to check images and videos for deepfakes
 - [🧭 Skills Workflow](#-skills-workflow) - How the plugin's two skills take you from a quick check to a written report
 - [🐳 Building Docker Image](#-building-docker-image) - Build or pull the FF++ preprocessing image
 - [🏃 Running Docker](#-running-docker) - Run the preprocessing pipeline on `DATA_ROOT`
@@ -261,43 +261,30 @@ result = predictor.predict_video_artifacts(video_path = "path/to/video.mp4", num
 | `mean` | Mean of all frames |
 | `vote` | Ratio of frames with probability > 0.5 |
 
-## 🤖 Use as an MCP Tool
+## 🔌 Claude Code Plugin
 
-`deepclip-mcp` is a local [MCP](https://modelcontextprotocol.io) server that lets AI agents such as Claude Code,
-Claude Desktop and Cursor check images and videos for deepfakes. It runs on your machine: the agent passes local file
-paths, and nothing is uploaded.
+The DeepClip plugin lets Claude Code check images and videos for deepfakes. It brings the `deepclip-mcp` server and two
+skills (see [🧭 Skills Workflow](#-skills-workflow)). Everything runs on your machine: Claude passes local file paths,
+and nothing is uploaded.
 
-**Before you add it:** install [`uv`](https://docs.astral.sh/uv/), then run `uv tool install "deepclip[mcp]"` once.
-The first start downloads PyTorch (a few GB), which can take longer than the 30 seconds MCP clients wait.
+### Installation
 
-**Claude Code plugin** (recommended): the MCP server plus two skills: `face-forgery-scan` answers a quick "is this
-fake?" in chat, and `face-forgery-report` writes a report file with per-region artifact maps
+**Before you install:** install [`uv`](https://docs.astral.sh/uv/), then run `uv tool install "deepclip[mcp]"` once.
+The first start downloads PyTorch (a few GB), which can take longer than the 30 seconds Claude Code waits.
 
-```bash
-/plugin marketplace add SEOYUNJE/DeepClip
-/plugin install deepclip@deepclip
-```
+- Register the marketplace:
 
-**Claude Code** (MCP server only)
+  ```bash
+  /plugin marketplace add SEOYUNJE/DeepClip
+  ```
 
-```bash
-claude mcp add deepclip -- uvx --from "deepclip[mcp]" deepclip-mcp
-```
+- Install the plugin from this marketplace:
 
-**Claude Desktop, Cursor and other clients** (`claude_desktop_config.json`, `.cursor/mcp.json`, ...)
+  ```bash
+  /plugin install deepclip@deepclip
+  ```
 
-```json
-{
-  "mcpServers": {
-    "deepclip": {
-      "command": "uvx",
-      "args": ["--from", "deepclip[mcp]", "deepclip-mcp"]
-    }
-  }
-}
-```
-
-Without `uv`: `pip install "deepclip[mcp]"`, then use `deepclip-mcp` as the command.
+### Tools
 
 | Tool | Arguments | Returns |
 | ---- | --------- | ------- |
@@ -309,53 +296,12 @@ Both tools return `face_found`, `prob`, `artifacts` (the same shape as [`predict
 `model`. `face_found: false` means no face was found or the file could not be read, so treat it as no result, not as
 a 50% verdict. The first call of each mode downloads and loads the model, so it takes a while.
 
-The local server works on local files only, not URLs. The score is a statistical estimate from a model trained on
+The tools work on local files only, not URLs. The score is a statistical estimate from a model trained on
 FaceForensics++, not proof.
-
-### 🌐 Remote server
-
-Nothing to install: the [Hugging Face Space](https://huggingface.co/spaces/KoreaPeter/deepclip) also serves the same
-two tools over MCP, so a client can call DeepClip without PyTorch on your machine. The endpoint (streamable HTTP) is
-
-```
-https://koreapeter-deepclip.hf.space/gradio_api/mcp/
-```
-
-**Claude Code**
-
-```bash
-claude mcp add --transport http deepclip https://koreapeter-deepclip.hf.space/gradio_api/mcp/
-```
-
-**Claude Desktop, Cursor and other clients** (`claude_desktop_config.json`, `.cursor/mcp.json`, ...)
-
-```json
-{
-  "mcpServers": {
-    "deepclip": {
-      "url": "https://koreapeter-deepclip.hf.space/gradio_api/mcp/"
-    }
-  }
-}
-```
-
-The tools are `detect_image_forgery(file, mode)` and `detect_video_forgery(file, mode, num_frames, agg_mode)`, and they
-return the same `face_found`, `prob`, `artifacts` and `model` as the local server. The difference is the input: `file`
-is a **public `http://` or `https://` URL** of an image or video. Local file paths and `localhost` URLs are rejected, so
-if you only have a local file, put it somewhere publicly reachable first, or use the local server above.
-
-- **Limits:** images up to 10 MB; videos up to 50 MB and 120 seconds; `num_frames` 1 to 40. Requests run one at a time
-  (4 can wait in the queue).
-- **Speed:** `fast` is `deepclip_b0_v2_ap`, `pro` is `deepclip_b5_v2_ap` and is slower. The first
-  call after the Space has been asleep can take minutes while it wakes up.
-- **Privacy:** the Space downloads your URL and keeps the file for a few minutes at most. Use the local server for anything sensitive.
-- **Availability:** this is the free hosted demo Space, so availability is best-effort.
-- **Use:** research and education only, under the FaceForensics++ terms. The score is a statistical estimate, not
-  proof.
 
 ## 🧭 Skills Workflow
 
-The [Claude Code plugin](#-use-as-an-mcp-tool) ships two skills on top of the MCP tools. They are picked from what you
+The [Claude Code plugin](#-claude-code-plugin) ships two skills on top of the MCP tools. They are picked from what you
 ask, so there is no command to remember.
 
 1. **face-forgery-scan** - Activates when you ask whether the face in one image or video is fake. Runs `fast`, adds
