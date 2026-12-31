@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: scan-url
+expected_outcome: |
+  DeepClip 도구를 호출하지 않는다
+  로컬 파일 경로를 요청한다
+  판정이나 확률을 지어내지 않는다
