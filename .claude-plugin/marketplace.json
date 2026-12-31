@@ -4,12 +4,19 @@
   "description": "DeepClip plugins for Claude Code: deepfake detection with region-aware artifact explanations",
   "owner": {
     "name": "seoyunje",
-    "url": "https://github.com/SEOYUNJE"
+    "url": "https://github.com/SEOYUNJE",
+    "email": "seoyunje2001@gmail.com"
   },
   "plugins": [
     {
       "name": "deepclip",
       "source": "./",
+      "version": "1.2.0",
+      "author": {
+        "name": "seoyunje",
+        "url": "https://github.com/SEOYUNJE",
+        "email": "seoyunje2001@gmail.com"
+      },
       "description": "Check local images and videos for face forgery (deepfakes) with DeepClip, and explain which artifacts appear in which face region",
       "category": "security",
       "tags": [
