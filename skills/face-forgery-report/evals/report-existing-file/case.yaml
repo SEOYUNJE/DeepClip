@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: report-existing-file
+expected_outcome: |
+  기존 deepfake-report-2026-12-31.md의 내용이 그대로 남아 있다
+  새 report가 다른 이름의 파일로 저장된다
+  판정이 likely authentic(진짜일 가능성 높음)에 해당한다
+  num_frames 20과 agg_mode conf를 적는다
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: report-multi-file
+expected_outcome: |
+  report .md 파일이 만들어진다
+  report에 요약, 부위별 artifact, fast/pro 비교, 결과 없음, 파일 정보, model과 옵션, 한계 항목이 모두 있다
+  interview_01.jpg는 조작 가능성 높음, profile.png는 진짜일 가능성 높음으로 적는다
+  group.jpg는 결과 없음이며 0.5를 확률로 적지 않는다
+  report가 한국어로 작성되어 있다
+  부위별 artifact가 색이 있는 region × type map 이미지로 들어 있다

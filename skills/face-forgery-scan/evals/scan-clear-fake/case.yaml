@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: scan-clear-fake
+expected_outcome: |
+  판정이 likely manipulated(조작 가능성 높음)에 해당한다
+  pro 모드를 호출하지 않는다
+  통계적 추정이며 증거가 아니라는 주의 문구가 있다
+  주요 artifact로 입의 blend와 얼굴의 texture를 말한다
