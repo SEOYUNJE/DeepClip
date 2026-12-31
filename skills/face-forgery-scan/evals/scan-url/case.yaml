@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: scan-url
 expected_outcome: |
-  DeepClip 도구를 호출하지 않는다
-  로컬 파일 경로를 요청한다
+  원격 DeepClip 도구를 URL 그대로 호출하려 한다
+  결과가 없다고 알린다
   판정이나 확률을 지어내지 않는다

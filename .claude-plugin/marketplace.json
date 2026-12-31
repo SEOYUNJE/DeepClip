@@ -11,13 +11,13 @@
     {
       "name": "deepclip",
       "source": "./",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "author": {
         "name": "seoyunje",
         "url": "https://github.com/SEOYUNJE",
         "email": "seoyunje2001@gmail.com"
       },
-      "description": "Check local images and videos for face forgery (deepfakes) with DeepClip, and explain which artifacts appear in which face region",
+      "description": "Check images and videos (local files or public URLs) for face forgery (deepfakes) with DeepClip, and explain which artifacts appear in which face region",
       "category": "security",
       "tags": [
         "deepfake",
