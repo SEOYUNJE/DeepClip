@@ -20,6 +20,16 @@
 
 <눈에 띄는 artifact를 쉬운 말로 한두 문장>
 
+<두 model의 판정이 서로 반대일 때만 위 map 대신 아래처럼 둘 다 넣고, 아니면 이 부분은 지웁니다>
+
+**fast**
+
+![<파일 이름> fast artifact map](<map 파일 이름>-fast.svg)
+
+**pro**
+
+![<파일 이름> pro artifact map](<map 파일 이름>-pro.svg)
+
 ## fast / pro 비교
 
 | 파일 | fast | pro | 판정에 쓴 값 |

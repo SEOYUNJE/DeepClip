@@ -41,8 +41,11 @@ placeholder, so never print it; list the file under "결과 없음" and ask for 
 
 - Save in the current working folder (or the one the user names) as `deepfake-report-<YYYY-MM-DD>.md`.
   An existing report is someone's record: if the name is taken, add `-2`, `-3`, ...
-- Maps sit next to the report as `<report name without .md>-<media file name without extension>.svg`. If the
-  report cites a `pro` result, draw the `pro` artifacts.
+- Maps sit next to the report as `<report name without .md>-<media file name without extension>.svg`. If `pro`
+  decides the verdict, draw the `pro` artifacts.
+- When the two models contradict each other, draw both, as `...-fast.svg` and `...-pro.svg`, each under its own
+  model label. The disagreement is why there is no verdict, and one map alone hides the signal the other model saw.
+  In the summary table, name each model's high artifacts.
 
 For each map, write that result's `artifacts` object to a temporary JSON file and run the script from this
 skill's folder, then delete the JSON:

@@ -64,6 +64,7 @@
 - 칸 색은 0의 `#fdf1f1`에서 1의 `#dc5b50`까지 선형으로 정하고, 칸에 점수를 소수 둘째 자리로 적는다. (작성자 판단)
 - Markdown 표는 칸에 색을 넣을 수 없으므로 `scripts/render_artifact_map.py`가 SVG를 만들고 report가 이미지로 넣는다. SVG는 report와 같은 폴더에 둔다. (작성자 판단)
 - 판정이 authentic 쪽이거나 결과가 없는 파일에는 map을 만들지 않는다.
+- `fast`와 `pro`가 서로 반대라서 `inconclusive`이면 두 map을 모두 넣는다(사용자 결정).
 
 - 사용자의 언어로 작성한다.
 - 현재 작업 폴더에 `deepfake-report-<날짜>.md`로 저장한다. 같은 이름이 있으면 덮어쓰지 않는다. (작성자 판단)
