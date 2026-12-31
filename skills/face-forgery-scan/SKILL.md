@@ -36,7 +36,12 @@ inconclusive band and `pro` falls on the other side of 0.5. Then the models cont
 inconclusive.
 
 `face_found: false` is **no result**: no face was found or the file could not be read. The `prob` of 0.5 is a
-placeholder, so leave it out, and ask for a sharper, front-facing image or another clip.
+placeholder, so leave it out. Before blaming the picture, rule out reading problems: check that the file exists,
+and if its path has non-ASCII characters (Korean names, for example), which the image reader cannot open on
+Windows, run it again on an ASCII-named temporary copy, delete the copy, and report under the original path. Ask
+for a sharper, front-facing image or another clip only once the file is known to be readable.
+
+If `pro` returns no result after `fast` returned one, keep the `fast` result and say that `pro` failed.
 
 ## Answer shape
 

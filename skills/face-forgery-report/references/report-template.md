@@ -16,7 +16,7 @@
 
 ### <파일 이름>
 
-![<파일 이름> artifact map](<map 파일 이름>.svg)
+![<파일 이름> artifact map](<<map 파일 이름>.svg>)
 
 <눈에 띄는 artifact를 쉬운 말로 한두 문장>
 
@@ -24,11 +24,11 @@
 
 **fast**
 
-![<파일 이름> fast artifact map](<map 파일 이름>-fast.svg)
+![<파일 이름> fast artifact map](<<map 파일 이름>-fast.svg>)
 
 **pro**
 
-![<파일 이름> pro artifact map](<map 파일 이름>-pro.svg)
+![<파일 이름> pro artifact map](<<map 파일 이름>-pro.svg>)
 
 ## fast / pro 비교
 

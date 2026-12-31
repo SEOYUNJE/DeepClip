@@ -15,6 +15,8 @@ server provides `detect_image_forgery(image_path, mode)` and
 1. **Get local paths.** Make relative paths absolute. For a URL, ask for a local path instead of calling a tool.
 2. **Say it may take a minute** before the first call: the model is downloaded and loaded.
 3. **Run `fast` on every file.** For videos use `num_frames=20`, `agg_mode="conf"` unless asked otherwise.
+   Reuse results already obtained in this conversation for the same file and options, `pro` included, so the report
+   does not contradict what was said in chat.
 4. **Run `pro`** on files whose `fast` result is inconclusive, or on all files when the user wants the most
    accurate check.
 5. **Draw a map** for each file whose verdict is manipulated or inconclusive (see below).
@@ -35,7 +37,13 @@ inconclusive band and `pro` falls on the other side of 0.5. Then the models cont
 inconclusive.
 
 `face_found: false` is **no result**: no face was found or the file could not be read. Its `prob` of 0.5 is a
-placeholder, so never print it; list the file under "결과 없음" and ask for a sharper, front-facing source.
+placeholder, so never print it. Before blaming the picture, rule out reading problems: check that the file exists,
+and if its path has non-ASCII characters (Korean names, for example), which the image reader cannot open on
+Windows, run it again on an ASCII-named temporary copy, delete the copy, and report under the original path. If it
+still has no result, list the file under "결과 없음" and, when the file is readable, ask for a sharper, front-facing
+source.
+
+If `pro` returns no result after `fast` returned one, keep the `fast` result and say that `pro` failed.
 
 ## Files
 
@@ -51,7 +59,7 @@ For each map, write that result's `artifacts` object to a temporary JSON file an
 skill's folder, then delete the JSON:
 
 ```
-python <this skill's folder>/scripts/render_artifact_map.py <artifacts.json> <map.svg>
+python "<this skill's folder>/scripts/render_artifact_map.py" "<artifacts.json>" "<map.svg>"
 ```
 
 The script refuses to overwrite, so pick another name if it does. If Python is not available, put the same
@@ -63,5 +71,7 @@ scores in a Markdown table (rows face, eyes, nose, mouth; columns blur, color, t
   written in Korean; keep it as is for Korean users.
 - Keep every section. Write "해당 없음" (not applicable) where one has nothing, so a reader can tell it was
   considered.
+- In the summary's 주요 artifact column, list the 2-3 highest scores of at least 0.5. When the verdict is likely or
+  leans authentic, write 해당 없음 even if a score is that high.
 - Use only values the tools returned. Never state that a file is definitely real or definitely fake, and keep the
   "not proof" note in the report.

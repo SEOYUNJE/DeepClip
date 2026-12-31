@@ -54,3 +54,29 @@ def test_artifact_map_cli_keeps_existing_file(tmp_path):
     fresh = tmp_path / "b.svg"
     subprocess.run([sys.executable, str(script), str(source), str(fresh)], check=True)
     assert fresh.read_text(encoding="utf-8").startswith("<svg")
+
+
+def test_unreadable_non_ascii_path_is_not_blamed_on_image_quality():
+    for name in NAMES:
+        text = read(f"{name}/SKILL.md")
+        assert "non-ASCII" in text and "ASCII-named temporary copy" in text
+
+
+def test_map_links_and_command_survive_spaces_in_names():
+    template = read("face-forgery-report/references/report-template.md")
+    links = [line for line in template.splitlines() if line.startswith("![")]
+    assert links and all("](<" in line and line.endswith(">)") for line in links)
+    assert '"<artifacts.json>" "<map.svg>"' in read("face-forgery-report/SKILL.md")
+
+
+def test_report_reuses_earlier_results():
+    assert "Reuse results already obtained in this conversation" in read("face-forgery-report/SKILL.md")
+
+
+def test_report_omits_artifacts_for_authentic_verdicts():
+    assert "leans authentic, write 해당 없음" in read("face-forgery-report/SKILL.md")
+
+
+def test_failed_pro_run_keeps_the_fast_result():
+    for name in NAMES:
+        assert "keep the `fast` result and say that `pro` failed" in read(f"{name}/SKILL.md")
