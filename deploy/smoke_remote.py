@@ -49,11 +49,15 @@ async def open_session(url: str):
 
 def result_dict(res) -> dict:
     """Pull the result dict out of a CallToolResult (structured content first, then the text)."""
-    is_error = getattr(res, "is_error", getattr(res, "isError", False))  # 2.x / 1.x spelling
+    is_error = getattr(
+        res, "is_error", getattr(res, "isError", False)
+    )  # 2.x / 1.x spelling
     texts = [getattr(c, "text", str(c)) for c in res.content]
     if is_error:
         raise RuntimeError("tool error: " + " ".join(texts)[:300])
-    data = getattr(res, "structured_content", None) or getattr(res, "structuredContent", None)
+    data = getattr(res, "structured_content", None) or getattr(
+        res, "structuredContent", None
+    )
     if not data:
         text = "".join(texts)
         try:
@@ -125,7 +129,9 @@ async def main() -> int:
     print(f"mcp client API: {_API}.x")
     async with open_session(args.mcp_url) as session:
         names = {t.name for t in (await session.list_tools()).tools}
-        if names != TOOLS:
+        # On a Space, Gradio prefixes tool names with the Space name, e.g. DeepClip_detect_image_forgery.
+        actual = {t: n for t in TOOLS for n in names if n == t or n.endswith("_" + t)}
+        if len(names) != len(TOOLS) or set(actual) != TOOLS:
             print(f"FAIL tools: expected {sorted(TOOLS)}, got {sorted(names)}")
             return 1
         print(f"OK   tools: {sorted(names)}")
@@ -139,7 +145,7 @@ async def main() -> int:
                 start = time.perf_counter()
                 try:
                     out = await call(
-                        session, tool, {**extra, "mode": mode}, args.timeout
+                        session, actual[tool], {**extra, "mode": mode}, args.timeout
                     )
                     secs = time.perf_counter() - start
                     missing = KEYS - set(out)
@@ -173,15 +179,13 @@ async def main() -> int:
                 server_path = await asyncio.to_thread(upload, base, path)
                 out = await call(
                     session,
-                    tool,
+                    actual[tool],
                     {"file": server_path, "mode": "fast", **extra},
                     args.timeout,
                 )
                 print(f"INFO upload {tool}: accepted, prob={out.get('prob')}")
             except Exception as e:  # noqa: BLE001
-                print(
-                    f"INFO upload {tool}: not accepted ({repr(e)[:150]})"
-                )
+                print(f"INFO upload {tool}: not accepted ({repr(e)[:150]})")
 
     print(
         "FAILED" if failures else "PASSED", f"({failures} failing)" if failures else ""
