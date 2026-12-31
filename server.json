@@ -2,13 +2,19 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.SEOYUNJE/deepclip",
   "title": "DeepClip",
-  "description": "Detect deepfakes in local images and videos, with artifact scores for each face region",
+  "description": "Detect deepfakes in images and videos, with artifact scores for each face region",
   "version": "1.5.0",
   "websiteUrl": "https://github.com/SEOYUNJE/DeepClip#-use-as-an-mcp-tool",
   "repository": {
     "url": "https://github.com/SEOYUNJE/DeepClip",
     "source": "github"
   },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://koreapeter-deepclip.hf.space/gradio_api/mcp/"
+    }
+  ],
   "packages": [
     {
       "registryType": "pypi",
