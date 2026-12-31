@@ -31,6 +31,7 @@
 - [🤗 Try It Live: Hugging Face Spaces](#-try-it-live-hugging-face-spaces) - Upload an image or video to the Hugging Face Space, no install needed
 - [🔮 Predict Image & Video](#-predict-image--video) - Detect deepfakes and their artifacts via the Hugging Face Hub or `deepclip.detect`
 - [🤖 Use as an MCP Tool](#-use-as-an-mcp-tool) - Let AI agents (Claude, Cursor, ...) check images and videos for deepfakes through the `deepclip-mcp` server, or the hosted remote server
+- [🧭 Skills Workflow](#-skills-workflow) - How the plugin's two skills take you from a quick check to a written report
 - [🐳 Building Docker Image](#-building-docker-image) - Build or pull the FF++ preprocessing image
 - [🏃 Running Docker](#-running-docker) - Run the preprocessing pipeline on `DATA_ROOT`
 - [🗂️ Data Preparation](#️-data-preparation) - The 5 preprocessing steps from FF++ videos to annotated face crops
@@ -351,6 +352,25 @@ if you only have a local file, put it somewhere publicly reachable first, or use
 - **Availability:** this is the free hosted demo Space, so availability is best-effort.
 - **Use:** research and education only, under the FaceForensics++ terms. The score is a statistical estimate, not
   proof.
+
+## 🧭 Skills Workflow
+
+The [Claude Code plugin](#-use-as-an-mcp-tool) ships two skills on top of the MCP tools. They are picked from what you
+ask, so there is no command to remember.
+
+1. **face-forgery-scan** - Activates when you ask whether the face in one image or video is fake. Runs `fast`, adds
+   `pro` when the result is inconclusive, and answers in chat with the verdict, the fake probability and the artifacts
+   that stand out.
+
+2. **face-forgery-report** - Activates when you want the check written up, or want several files checked at once.
+   Saves `deepfake-report-<date>.md` with a summary table, a region × type artifact map (SVG) for each manipulated or
+   inconclusive file and a `fast` / `pro` comparison. When the two models disagree, it includes both maps. An existing
+   report is never overwritten.
+
+A typical session starts with a scan (*"Is this a deepfake?"*) and ends with a report when the answer has to be kept
+or shared (*"Write that up with the evidence."*).
+
+Both skills report a statistical estimate, not proof, and never call a file definitely real or definitely fake.
 
 ## 🐳 Building Docker Image
 
