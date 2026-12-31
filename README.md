@@ -263,9 +263,9 @@ result = predictor.predict_video_artifacts(video_path = "path/to/video.mp4", num
 
 ## 🔌 Claude Code Plugin
 
-The DeepClip plugin lets Claude Code check images and videos for deepfakes. It brings the `deepclip-mcp` server and two
-skills (see [🧭 Skills Workflow](#-skills-workflow)). Everything runs on your machine: Claude passes local file paths,
-and nothing is uploaded.
+The DeepClip plugin lets Claude Code check images and videos for deepfakes. It brings a local `deepclip-mcp` server, a
+remote one hosted on Hugging Face Spaces and two skills (see [🧭 Skills Workflow](#-skills-workflow)). Local files are
+checked on your machine and are not uploaded. Public URLs are sent to the remote server.
 
 ### Installation
 
@@ -296,8 +296,22 @@ Both tools return `face_found`, `prob`, `artifacts` (the same shape as [`predict
 `model`. `face_found: false` means no face was found or the file could not be read, so treat it as no result, not as
 a 50% verdict. The first call of each mode downloads and loads the model, so it takes a while.
 
-The tools work on local files only, not URLs. The score is a statistical estimate from a model trained on
+These local tools work on local files only, not URLs. The score is a statistical estimate from a model trained on
 FaceForensics++, not proof.
+
+### Remote server
+
+For media that is already online, the plugin's `deepclip-remote` server runs the same checks on the
+[DeepClip Space](https://huggingface.co/spaces/KoreaPeter/deepclip), so nothing has to be installed for it. The tools are
+`DeepClip_detect_image_forgery` and `DeepClip_detect_video_forgery`, with `file` (a public `http(s)` URL) in place of the
+path. Images can be up to 10 MB, videos up to 50 MB and 120 seconds, and `num_frames` 1 to 40. It runs on a shared CPU,
+one request at a time.
+
+Other MCP clients can use it on its own with this URL (streamable HTTP, no sign-in):
+
+```
+https://koreapeter-deepclip.hf.space/gradio_api/mcp/
+```
 
 ## 🧭 Skills Workflow
 

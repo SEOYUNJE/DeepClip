@@ -1,6 +1,6 @@
 ---
 name: face-forgery-report
-description: Write a deepfake (face forgery) inspection report file for local images or videos using the DeepClip MCP tools, with per-region artifact heat maps and a fast/pro comparison. Use whenever the user wants the check written up, documented or summarized - a report, 근거 정리, 검사 결과 문서, evidence to submit or keep - or asks to check several files for manipulation at once, even if they don't say "DeepClip". For a quick yes/no about a single file with no document, use face-forgery-scan.
+description: Write a deepfake (face forgery) inspection report file for images or videos (local files or public URLs) using the DeepClip MCP tools, with per-region artifact heat maps and a fast/pro comparison. Use whenever the user wants the check written up, documented or summarized - a report, 근거 정리, 검사 결과 문서, evidence to submit or keep - or asks to check several files for manipulation at once, even if they don't say "DeepClip". For a quick yes/no about a single file with no document, use face-forgery-scan.
 ---
 
 # Face forgery report
@@ -12,8 +12,10 @@ server provides `detect_image_forgery(image_path, mode)` and
 
 ## Steps
 
-1. **Get local paths.** Make relative paths absolute. For a URL, ask for a local path instead of calling a tool.
-2. **Say it may take a minute** before the first call: the model is downloaded and loaded.
+1. **Get the inputs.** For local files, make the paths absolute. For public URLs, use the remote tools (see
+   [Public URLs](#public-urls-the-remote-server)).
+2. **Say it may take a minute** before the first call: the model is downloaded and loaded, or the remote server is
+   waking up.
 3. **Run `fast` on every file.** For videos use `num_frames=20`, `agg_mode="conf"` unless asked otherwise.
    Reuse results already obtained in this conversation for the same file and options, `pro` included, so the report
    does not contradict what was said in chat.
@@ -21,6 +23,19 @@ server provides `detect_image_forgery(image_path, mode)` and
    accurate check.
 5. **Draw a map** for each file whose verdict is manipulated or inconclusive (see below).
 6. **Fill the template** and save it. Then give a short summary in chat with the report's path.
+
+## Public URLs: the remote server
+
+When the input is a public `http(s)` URL that points straight at an image or video file, pass it unchanged to the
+`deepclip-remote` MCP server: `DeepClip_detect_image_forgery(file, mode)` and
+`DeepClip_detect_video_forgery(file, mode, num_frames, agg_mode)`. They take the same options and return the same
+fields as the local tools.
+
+- Local files always go to the local tools. Never upload or publish a local file to get a URL for it.
+- The remote server takes images up to 10 MB and videos up to 50 MB and 120 seconds, with `num_frames` from 1 to 40.
+- It runs on a shared CPU, so the first call can take minutes while it wakes up.
+- A tool error, or no `deepclip-remote` tools at all, means there is no result: say what failed, and ask for a direct
+  file URL or a local copy. A web page that only shows the media is not a file URL.
 
 ## Verdict
 
@@ -37,7 +52,7 @@ inconclusive band and `pro` falls on the other side of 0.5. Then the models cont
 inconclusive.
 
 `face_found: false` is **no result**: no face was found or the file could not be read. Its `prob` of 0.5 is a
-placeholder, so never print it. Before blaming the picture, rule out reading problems: check that the file exists,
+placeholder, so never print it. Before blaming the picture of a local file, rule out reading problems: check that the file exists,
 and if its path has non-ASCII characters (Korean names, for example), which the image reader cannot open on
 Windows, run it again on an ASCII-named temporary copy, delete the copy, and report under the original path. If it
 still has no result, list the file under "결과 없음" and, when the file is readable, ask for a sharper, front-facing
@@ -67,6 +82,8 @@ scores in a Markdown table (rows face, eyes, nose, mouth; columns blur, color, t
 
 ## Writing the report
 
+- For a URL input, write the URL where the template asks for a path, and take the media file name from the last
+  part of the URL.
 - Follow the template's sections and order, translating headings and text into the user's language. It is
   written in Korean; keep it as is for Korean users.
 - Keep every section. Write "해당 없음" (not applicable) where one has nothing, so a reader can tell it was
